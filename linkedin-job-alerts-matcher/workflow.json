@@ -1,0 +1,185 @@
+{
+  "name": "LinkedIn Job Alerts Matcher",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 15,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "from:jobalerts-noreply@linkedin.com",
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "id": "18578d16-88ee-495a-b648-0a5700890010",
+      "name": "New LinkedIn Job Alert",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "1P4kiPJvtrsXTPRR",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-6.2-sol"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You evaluate LinkedIn job alert emails for a candidate. Candidate profile: project manager, German C1, English B2, QA (Playwright, Postman, Jira), AI automation, based in Burgas, Bulgaria, wants remote or Burgas-based roles, no sales roles, no call center roles. From the email, pick the single best-matching job and extract its title and company. Give a match score from 1 to 10 (1 = poor, 10 = excellent; score sales/call-center or non-remote non-Burgas jobs low) and a one-sentence reason."
+            },
+            {
+              "content": "=Subject: {{ $json.subject }}\n\n{{ $json.text }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_schema",
+              "name": "job_match",
+              "schema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"title\": { \"type\": \"string\" },\n    \"company\": { \"type\": \"string\" },\n    \"score\": { \"type\": \"integer\", \"minimum\": 1, \"maximum\": 10 },\n    \"reason\": { \"type\": \"string\" }\n  },\n  \"required\": [\"title\", \"company\", \"score\", \"reason\"],\n  \"additionalProperties\": false\n}",
+              "strict": true
+            }
+          }
+        }
+      },
+      "id": "90b46b5f-2aba-44b7-ac3a-8ae453ca2ab4",
+      "name": "Score Job Match",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.output[0].content[0].text.score }}",
+              "rightValue": 7,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f45d733b-f2fa-4475-af33-f0250b24dbd8",
+      "name": "Score 7 or higher?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        576,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_EMAIL@example.com",
+        "subject": "=Job match {{ $json.output[0].content[0].text.score }}/10: {{ $json.output[0].content[0].text.title }} at {{ $json.output[0].content[0].text.company }}",
+        "emailType": "text",
+        "message": "=Title: {{ $json.output[0].content[0].text.title }}\nCompany: {{ $json.output[0].content[0].text.company }}\nScore: {{ $json.output[0].content[0].text.score }}/10\nReason: {{ $json.output[0].content[0].text.reason }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "213690c4-fcca-4690-805d-da4aa3540429",
+      "name": "Email Me the Match",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        0
+      ],
+      "webhookId": "ee00fd59-c7e0-41e7-a04e-5bcc361a3669",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "1P4kiPJvtrsXTPRR",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "New LinkedIn Job Alert": {
+      "main": [
+        [
+          {
+            "node": "Score Job Match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Job Match": {
+      "main": [
+        [
+          {
+            "node": "Score 7 or higher?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score 7 or higher?": {
+      "main": [
+        [
+          {
+            "node": "Email Me the Match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
