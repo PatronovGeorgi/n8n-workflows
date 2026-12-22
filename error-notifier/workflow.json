@@ -1,0 +1,63 @@
+{
+  "name": "Error Notifier",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "3f354e33-4270-4e81-8cdf-e953f0ba275e",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_EMAIL@example.com",
+        "subject": "=⚠️ n8n error: {{ $json.workflow.name }}",
+        "emailType": "text",
+        "message": "=Workflow: {{ $json.workflow.name }}\nFailed node: {{ $json.execution.lastNodeExecuted }}\nError message: {{ $json.execution.error.message }}\nExecution time: {{ $now.setZone('Europe/Kyiv').toFormat('yyyy-LL-dd HH:mm:ss ZZZZ') }}\nExecution URL: {{ $json.execution.url }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f9eb92bd-b4c1-43b6-bc66-47efd90ddfaa",
+      "name": "Send Error Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        0
+      ],
+      "webhookId": "b0889c31-0837-43ae-8e7a-fc3a355c1bb0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "1P4kiPJvtrsXTPRR",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send Error Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}

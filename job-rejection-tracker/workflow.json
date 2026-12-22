@@ -17,7 +17,8 @@
           "labelIds": [
             "INBOX"
           ],
-          "readStatus": "unread"
+          "readStatus": "unread",
+          "q": "-subject:\"n8n error\""
         },
         "options": {}
       },
